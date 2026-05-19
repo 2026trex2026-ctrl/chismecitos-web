@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#000000">
+
+    <title>Chismecitos - Contalo sin miedo</title>
+
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- AdSense: reemplazá el data-ad-client con tu Publisher ID si es distinto -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3371788247358319" crossorigin="anonymous"></script>
+
+    <style>
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { from { transform: scale(1); opacity: 0.8; } to { transform: scale(1.05); opacity: 1; } }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+        @keyframes btn-pop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 70% { transform: scale(0.9); } 100% { transform: scale(1); } }
+        @keyframes highlightCard {
+            0%   { box-shadow: 0 0 0px rgba(255,255,255,0); border-color: #333; }
+            30%  { box-shadow: 0 0 18px rgba(255,255,255,0.25); border-color: #888; }
+            100% { box-shadow: 0 0 0px rgba(255,255,255,0); border-color: #333; }
+        }
+        @keyframes particula-volar {
+            0%   { opacity: 1; transform: translate(0, 0) scale(1); }
+            100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.3); }
+        }
+        .particula {
+            position: fixed; pointer-events: none; z-index: 9999;
+            font-size: 1.2rem; animation: particula-volar 0.7s ease-out forwards;
+        }
+        .btn-pop { animation: btn-pop 0.35s ease; }
+
+        #status-online {
+            position: fixed; top: calc(15px + env(safe-area-inset-top)); left: 15px;
+            z-index: 2500; background: rgba(255, 255, 255, 0.1);
+            padding: 4px 10px; border-radius: 20px; display: flex;
+            align-items: center; backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .punto-verde {
+            height: 7px; width: 7px; background-color: #2ecc71;
+            border-radius: 50%; display: inline-block; margin-right: 6px;
+            box-shadow: 0 0 8px #2ecc71; animation: blink 2s infinite;
+        }
+        #online-count { font-size: 10px; font-weight: bold; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        #splash-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #000; display: flex; justify-content: center;
+            align-items: center; z-index: 3000; transition: opacity 0.8s ease, visibility 0.8s;
+        }
+        .splash-contenido { text-align: center; animation: pulse 1.5s infinite alternate; }
+        .splash-logo { width: 120px; height: auto; margin-bottom: 15px; border-radius: 20%; }
+        .splash-titulo { font-size: 3rem; margin: 0; color: #fff; letter-spacing: -2px; }
+        .splash-subtitulo { font-size: 1rem; color: #666; margin-top: 5px; font-style: italic; }
+        .splash-hidden { opacity: 0; visibility: hidden; }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.98); display: none;
+            justify-content: center; align-items: center; z-index: 5000; padding: 20px; box-sizing: border-box;
+        }
+        .modal-contenido {
+            background: #111; border: 1px solid #333; padding: 25px;
+            border-radius: 20px; max-width: 400px; width: 100%; text-align: left;
+            animation: fadeIn 0.5s ease;
+        }
+        .modal-contenido h2 { margin-top: 0; font-size: 1.4rem; color: #fff; border-bottom: 1px solid #222; padding-bottom: 10px; }
+        .texto-terminos { color: #aaa; font-size: 0.85rem; line-height: 1.5; margin: 20px 0; }
+        .texto-terminos ul { padding-left: 15px; }
+        .modal-botones { display: flex; gap: 10px; }
+        .btn-aceptar { flex: 2; padding: 14px; background: #fff; color: #000; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; }
+        .btn-rechazar { flex: 1; padding: 14px; background: #000; color: #555; border: none; border-radius: 12px; cursor: pointer; }
+
+        .app-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); display: none;
+            justify-content: center; align-items: center; z-index: 4000; padding: 20px; box-sizing: border-box;
+        }
+        #modal-publicar {
+            align-items: flex-end;
+            padding-bottom: calc(65px + env(safe-area-inset-bottom));
+        }
+        #modal-detalle {
+            align-items: flex-start;
+            padding-top: calc(20px + env(safe-area-inset-top));
+            padding-bottom: calc(65px + env(safe-area-inset-bottom));
+        }
+        #modal-detalle .modal-box {
+            max-height: calc(85vh - 20px - env(safe-area-inset-top));
+        }
+        .modal-box {
+            background: #111; border: 1px solid #333; padding: 20px;
+            border-radius: 20px; max-width: 400px; width: 100%; animation: fadeIn 0.3s ease;
+            max-height: 90vh; overflow-y: auto;
+        }
+        .textarea-pub {
+            width: 100%; height: 120px; background: #000; color: #fff; border: 1px solid #333;
+            border-radius: 12px; padding: 12px; box-sizing: border-box; font-size: 1rem; outline: none; resize: none;
+        }
+
+        body {
+            background-color: #000; color: #fff; font-family: 'Segoe UI', sans-serif; margin: 0;
+            /* padding extra abajo para el banner de AdSense fijo */
+            padding: 0 20px calc(160px + env(safe-area-inset-bottom) + 60px) 20px;
+            display: flex; flex-direction: column; align-items: center; overflow-x: hidden;
+            box-sizing: border-box; min-height: 100vh;
+        }
+
+        .header-container {
+            position: sticky; top: 0; width: 100%; max-width: 500px; text-align: center;
+            background-color: #000; z-index: 1000;
+            padding: calc(15px + env(safe-area-inset-top)) 0 10px 0;
+            border-bottom: 1px solid #222;
+        }
+        .logo-clickable {
+            cursor: pointer; display: inline-flex; align-items: center;
+            justify-content: center; transition: opacity 0.2s; user-select: none;
+        }
+        .logo-clickable:active { opacity: 0.6; }
+        .logo-header { width: 30px; height: 30px; vertical-align: middle; margin-right: 8px; border-radius: 8px; }
+        h1 { font-size: 1.6rem; margin: 0; color: #eee; letter-spacing: -1px; display: flex; align-items: center; justify-content: center; outline: none; }
+
+        .nav-icons { position: absolute; right: 0; display: flex; gap: 15px; top: calc(15px + env(safe-area-inset-top)); }
+        .btn-icon { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #888; position: relative; transition: 0.3s; }
+        .badge { position: absolute; top: -2px; right: -2px; background: red; width: 10px; height: 10px; border-radius: 50%; display: none; border: 2px solid #000; }
+
+        #panel-notificaciones {
+            display: none; position: absolute; top: calc(100% + 8px); right: 0; background: #111; border: 1px solid #333;
+            width: 260px; border-radius: 12px; z-index: 1100; box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+            max-height: 300px; overflow-y: auto; animation: fadeIn 0.3s ease;
+        }
+        .notif-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px 12px; border-bottom: 1px solid #222; position: sticky; top: 0; background: #111;
+        }
+        .notif-header span { font-size: 0.75rem; color: #666; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; }
+        .btn-borrar-notifs {
+            background: none; border: none; color: #e74c3c; font-size: 0.75rem;
+            cursor: pointer; font-weight: bold; padding: 2px 6px; border-radius: 6px;
+            transition: background 0.2s;
+        }
+        .btn-borrar-notifs:hover { background: rgba(231,76,60,0.15); }
+        .notif-item { padding: 12px 15px; border-bottom: 1px solid #222; font-size: 0.85rem; color: #888; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 8px; transition: background 0.2s; }
+        .notif-item:hover { background: #1a1a1a; }
+        .notif-no-leida { background: rgba(255,255,255,0.04); color: #fff; }
+        .notif-no-leida:hover { background: rgba(255,255,255,0.08); }
+        .notif-punto { width: 7px; height: 7px; border-radius: 50%; background: #e74c3c; flex-shrink: 0; }
+        .notif-punto-leido { width: 7px; height: 7px; border-radius: 50%; background: transparent; flex-shrink: 0; }
+
+        .filtros-container { display: flex; gap: 8px; width: 100%; max-width: 500px; margin-top: 15px; margin-bottom: 15px; }
+        #buscador { flex: 2; background: #111; border: 1px solid #333; color: white; padding: 12px; border-radius: 12px; outline: none; }
+        #calendario { flex: 1; background: #111; border: 1px solid #333; color-scheme: dark; color: white; padding: 10px; border-radius: 12px; }
+        .btn-limpiar { background: #222; color: #888; border: 1px solid #333; border-radius: 12px; padding: 0 15px; cursor: pointer; }
+
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; width: 100%; max-width: 500px; }
+        .tab-btn { flex: 1; padding: 12px; background: #111; border: 1px solid #333; color: #888; cursor: pointer; border-radius: 12px; font-weight: bold; }
+        .tab-btn.active { background: #eee; color: #000; border-color: #eee; }
+
+        #feed { width: 100%; max-width: 500px; }
+        .card { background: #111; border: 1px solid #333; border-radius: 18px; padding: 20px; margin-bottom: 12px; position: relative; animation: fadeIn 0.5s ease; transition: border 0.5s; }
+        .post-header { display: flex; justify-content: space-between; border-bottom: 1px solid #222; padding-bottom: 12px; margin-bottom: 15px; }
+        .avatar-emoji { width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; }
+        .texto { font-size: 1.1rem; line-height: 1.5; margin-bottom: 20px; color: #eee; }
+        .botones { display: flex; justify-content: space-between; border-top: 1px solid #222; padding-top: 15px; }
+        .btn-accion { cursor: pointer; border: none; background: none; font-size: 1.1rem; display: flex; align-items: center; gap: 6px; color: #888; transition: 0.2s; }
+        .btn-accion:active { transform: scale(1.4); }
+        .btn-accion:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+        details { margin-top: 10px; width: 100%; border-top: 1px solid #222; }
+        summary { list-style: none; cursor: pointer; color: #666; text-align: center; padding: 12px 0; font-size: 0.9rem; font-weight: bold; }
+        summary::-webkit-details-marker { display: none; }
+
+        .respuestas-container details { margin-top: 8px; border-top: none; }
+        .respuestas-container summary {
+            text-align: left; padding: 6px 0; font-size: 0.75rem;
+            font-weight: normal; transition: color 0.2s;
+        }
+        .respuestas-container summary:hover { color: #999; }
+        .respuestas-container details[open] summary::before { content: '▲ '; }
+        .respuestas-container details:not([open]) summary::before { content: '▼ '; }
+
+        .comentario { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #222; font-size: 0.85rem; color: #bbb; align-items: flex-start; }
+        .avatar-comentario { width: 25px; height: 25px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-right: 8px; }
+        .form-comentario { display: flex; gap: 8px; margin-top: 15px; }
+        .input-comentario { flex-grow: 1; background: #000; border: 1px solid #333; color: white; padding: 10px; border-radius: 8px; outline: none; }
+
+        .btn-responder {
+            background: none; border: none; color: #555; font-size: 0.72rem;
+            cursor: pointer; padding: 2px 6px; border-radius: 6px; margin-top: 4px;
+            transition: color 0.2s;
+        }
+        .btn-responder:active { color: #aaa; }
+        .respuestas-container {
+            margin-left: 33px; border-left: 2px solid #222;
+            padding-left: 10px; margin-top: 4px;
+        }
+        .comentario-respuesta {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 6px 0; border-bottom: 1px solid #222;
+            font-size: 0.8rem; color: #999;
+        }
+        .form-respuesta {
+            display: flex; gap: 6px; margin-top: 6px;
+            margin-left: 33px; border-left: 2px solid #333; padding-left: 10px;
+        }
+        .input-respuesta {
+            flex-grow: 1; background: #000; border: 1px solid #333;
+            color: white; padding: 8px; border-radius: 8px; outline: none; font-size: 0.85rem;
+        }
+
+        #btn-flotante {
+            position: fixed; bottom: calc(70px + env(safe-area-inset-bottom) + 60px); right: 20px;
+            background: #fff; color: #000; border: none; border-radius: 50%;
+            width: 65px; height: 65px; font-size: 32px; cursor: pointer; z-index: 2000; box-shadow: 0 5px 20px rgba(255,255,255,0.4);
+        }
+
+        .card-rango-2 { border: 2px solid #1e90ff !important; box-shadow: 0 0 12px rgba(30, 144, 255, 0.35); position: relative; animation: glowAzul 2s infinite alternate; }
+        .card-rango-3 { border: 2px solid #e74c3c !important; box-shadow: 0 0 12px rgba(231, 76, 60, 0.35); position: relative; animation: glowRojo 2s infinite alternate; }
+        .card-rango-4 { border: 2px solid #2ecc71 !important; box-shadow: 0 0 12px rgba(46, 204, 113, 0.35); position: relative; animation: glowVerde 2s infinite alternate; }
+        .badge-rango { position: absolute; top: 10px; right: 50%; transform: translateX(50%); color: #fff; font-size: 9px; font-weight: bold; padding: 2px 10px; border-radius: 10px; text-transform: uppercase; white-space: nowrap; }
+        .badge-rango-2 { background: #1e90ff; }
+        .badge-rango-3 { background: #e74c3c; }
+        .badge-rango-4 { background: #2ecc71; color: #000; }
+        @keyframes glowAzul { from { box-shadow: 0 0 5px rgba(30, 144, 255, 0.2); } to { box-shadow: 0 0 15px rgba(30, 144, 255, 0.6); } }
+        @keyframes glowRojo { from { box-shadow: 0 0 5px rgba(231, 76, 60, 0.2); } to { box-shadow: 0 0 15px rgba(231, 76, 60, 0.6); } }
+        @keyframes glowVerde { from { box-shadow: 0 0 5px rgba(46, 204, 113, 0.2); } to { box-shadow: 0 0 15px rgba(46, 204, 113, 0.6); } }
+
+        .toast-xp {
+            position: fixed; bottom: 120px; left: 50%; transform: translateX(-50%);
+            padding: 8px 16px; border-radius: 20px; color: white; font-weight: bold;
+            font-size: 14px; z-index: 10000; transition: opacity 0.5s, transform 0.5s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3); pointer-events: none;
+        }
+
+        .feed-error { text-align: center; color: #e74c3c; padding: 20px; background: #1a0a0a; border: 1px solid #4a1a1a; border-radius: 12px; margin: 20px 0; }
+        .feed-error button { margin-top: 10px; padding: 8px 20px; background: #fff; color: #000; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+
+        .edit-inline-container { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+        .edit-inline-textarea { width: 100%; background: #000; border: 1px solid #555; color: #fff; border-radius: 10px; padding: 10px; box-sizing: border-box; font-size: 1rem; outline: none; resize: none; min-height: 80px; }
+        .edit-inline-textarea.small { min-height: 110px; font-size: 0.95rem; }
+        .edit-inline-btns { display: flex; gap: 8px; }
+        .btn-edit-guardar { flex: 2; padding: 8px; background: #fff; color: #000; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.85rem; }
+        .btn-edit-cancelar { flex: 1; padding: 8px; background: #222; color: #666; border: 1px solid #222; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
+        .etiqueta-editado { font-size: 0.7rem; color: #555; font-style: italic; margin-left: 4px; }
+
+        /* ── AdSense banner fijo en el fondo ── */
+        #adsense-banner-fijo {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: #0a0a0a; border-top: 1px solid #1a1a1a;
+            z-index: 1500; text-align: center; padding: 5px 0;
+            min-height: 60px; display: flex; align-items: center; justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+<div id="status-online">
+    <span class="punto-verde"></span>
+    <span id="online-count">...</span>
+</div>
+
+<div id="splash-screen">
+    <div class="splash-contenido">
+        <img src="logo.png" alt="Logo" class="splash-logo">
+        <h2 class="splash-titulo">Chismecitos</h2>
+        <p class="splash-subtitulo">contalo sin miedo</p>
+    </div>
+</div>
+
+<div id="modal-terminos" class="modal-overlay">
+    <div class="modal-contenido">
+        <h2>📜 Normas de la Comunidad</h2>
+        <div class="texto-terminos">
+            <p>Para entrar a <strong>Chismecitos</strong>, debes aceptar nuestras reglas de convivencia:</p>
+            <ul>
+                <li>No se permite el acoso ni discursos de odio.</li>
+                <li>No publicar datos personales privados (Doxxing).</li>
+                <li>Todo contenido reportado será revisado por moderadores.</li>
+                <li>El incumplimiento resultará en el bloqueo de tu acceso.</li>
+            </ul>
+            <p>Eres legalmente responsable de lo que publicas.</p>
+        </div>
+        <div class="modal-botones">
+            <button class="btn-rechazar" onclick="cerrarApp()">Rechazar</button>
+            <button class="btn-aceptar" onclick="aceptarTerminos()">Aceptar</button>
+        </div>
+        <div id="seccion-notif" style="margin-top:20px; padding-top:20px; border-top:1px solid #222; display:none;">
+            <div style="text-align:center; font-size:2rem; margin-bottom:8px;">🔔</div>
+            <h3 style="margin:0 0 6px 0; font-size:1rem; color:#fff; text-align:center;">¿Querés recibir notificaciones?</h3>
+            <p style="margin:0 0 14px 0; font-size:0.82rem; color:#666; text-align:center;">Te avisamos cuando alguien comenta tu chisme</p>
+            <div style="display:flex; gap:10px;">
+                <button class="btn-rechazar" style="flex:1;" onclick="rechazarNotificaciones()">Ahora no</button>
+                <button class="btn-aceptar" style="flex:2;" onclick="aceptarNotificaciones()">¡Sí, avísame!</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="modal-publicar" class="app-modal">
+    <div class="modal-box">
+        <h3 style="margin-top:0">Nuevo chisme</h3>
+        <div style="display:flex; gap:10px; margin-bottom:15px; align-items:center;">
+            <img id="avatar-preview" src="https://api.dicebear.com/7.x/avataaars/svg?seed=default" alt="Avatar" style="width:50px;height:50px;border-radius:50%;background:#222;border:2px solid #333;" onerror="this.style.display='none'; document.getElementById('avatar-fallback').style.display='flex';" />
+            <div id="avatar-fallback" style="display:none;width:50px;height:50px;border-radius:50%;background:#222;border:2px solid #333;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0;">🧐</div>
+            <button id="btn-generar-avatar" onclick="generarNuevoAvatar()" style="flex:1; padding:10px; background:#333; color:#fff; border:none; border-radius:12px; cursor:pointer; font-weight:bold;">🎲 Generar Avatar</button>
+        </div>
+        <textarea id="texto-nuevo-chisme" class="textarea-pub" placeholder="¿Qué pasó?" maxlength="1500" oninput="actualizarContador()"></textarea>
+        <div style="text-align:right; font-size:0.78rem; color:#555; margin-top:4px;"><span id="contador-chars">0</span>/1500</div>
+        <div style="display:flex; gap:10px; margin-top:15px;">
+            <button onclick="cerrarModalGeneral('modal-publicar')" style="flex:1; padding:12px; background:#222; color:#fff; border:none; border-radius:12px;">Cerrar</button>
+            <button onclick="confirmarEnvioChisme()" style="flex:1; padding:12px; background:#fff; color:#000; border:none; border-radius:12px; font-weight:bold;">Publicar</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-confirmacion" class="app-modal">
+    <div class="modal-box">
+        <h3 id="confirm-titulo" style="margin-top:0">¿Estás seguro?</h3>
+        <p id="confirm-msg" style="color:#888; font-size:0.9rem;"></p>
+        <div style="display:flex; gap:10px; margin-top:15px;">
+            <button onclick="cerrarModalGeneral('modal-confirmacion')" style="flex:1; padding:12px; background:#222; color:#fff; border:none; border-radius:12px;">No</button>
+            <button id="btn-confirmar-accion" style="flex:1; padding:12px; background:#fff; color:#000; border:none; border-radius:12px; font-weight:bold;">Sí</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-editar-post" class="app-modal" style="align-items:flex-end; padding-bottom:calc(65px + env(safe-area-inset-bottom));">
+    <div class="modal-box">
+        <h3 style="margin-top:0">Editar chisme</h3>
+        <textarea id="textarea-editar-post" class="textarea-pub" maxlength="1500" style="height:140px;"></textarea>
+        <div style="text-align:right; font-size:0.78rem; color:#555; margin-top:4px;"><span id="edit-post-chars">0</span>/1500</div>
+        <div style="display:flex; gap:10px; margin-top:15px;">
+            <button onclick="cerrarModalGeneral('modal-editar-post')" style="flex:1; padding:12px; background:#222; color:#fff; border:none; border-radius:12px;">Cancelar</button>
+            <button id="btn-guardar-edit-post" style="flex:1; padding:12px; background:#fff; color:#000; border:none; border-radius:12px; font-weight:bold;" onclick="guardarEditPostModal()">Guardar</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-editar-comentario" class="app-modal" style="align-items:flex-end; padding-bottom:calc(65px + env(safe-area-inset-bottom)); z-index:5500;">
+    <div class="modal-box">
+        <h3 style="margin-top:0">Editar comentario</h3>
+        <textarea id="textarea-editar-comentario" class="textarea-pub" maxlength="500" style="height:140px;"></textarea>
+        <div style="text-align:right; font-size:0.78rem; color:#555; margin-top:4px;"><span id="edit-comentario-chars">0</span>/500</div>
+        <div style="display:flex; gap:10px; margin-top:15px;">
+            <button onclick="cerrarModalGeneral('modal-editar-comentario')" style="flex:1; padding:12px; background:#222; color:#fff; border:none; border-radius:12px;">Cancelar</button>
+            <button id="btn-guardar-edit-comentario" style="flex:1; padding:12px; background:#fff; color:#000; border:none; border-radius:12px; font-weight:bold;" onclick="guardarEditComentarioModal()">Guardar</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-detalle" class="app-modal">
+    <div class="modal-box" id="contenido-detalle"></div>
+</div>
+
+<div class="header-container">
+    <div class="logo-clickable" onclick="irArriba()">
+        <h1 id="app-title"><img src="logo.png" class="logo-header"> Chismecitos</h1>
+    </div>
+    <div class="nav-icons">
+        <button class="btn-icon" onclick="toggleNotificaciones()">
+            🔔 <span id="notif-badge" class="badge"></span>
+        </button>
+        <button class="btn-icon" onclick="refrescarFeed()">⟳</button>
+    </div>
+    <div id="panel-notificaciones"></div>
+</div>
+
+<div class="filtros-container">
+    <input type="text" id="buscador" placeholder="¿Buscas algo?" oninput="filtrarTodo()">
+    <input type="date" id="calendario" onchange="filtrarTodo()">
+    <button class="btn-limpiar" onclick="limpiarFiltros()">Reset</button>
+</div>
+<div class="tabs">
+    <button id="tab-recientes" class="tab-btn active" onclick="cambiarTab('recientes')">Recientes</button>
+    <button id="tab-tendencias" class="tab-btn" onclick="cambiarTab('tendencias')">Tendencias</button>
+</div>
+<div class="nivel-container" style="width:92%; margin:10px auto; padding:12px; background:#1a1a1a; border-radius:12px; border:1px solid #333; box-sizing:border-box;">
+    <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:bold; margin-bottom:6px; color:#fff;">
+        <span id="txt-rango">Nivel 1: Vecino Curioso 🧐</span>
+        <span id="txt-xp" style="color:#ff8c00;">0 / 100 XP</span>
+    </div>
+    <div style="width:100%; height:8px; background:#333; border-radius:4px; overflow:hidden; border:1px solid #444;">
+        <div id="barra-xp" style="width:0%; height:100%; background:linear-gradient(90deg, #ff4500, #ff8c00); transition:width 0.8s ease-in-out;"></div>
+    </div>
+</div>
+
+<div id="feed">
+    <div id="lista-posts"></div>
+    <div id="estado" style="text-align:center; color:#666;">Cargando...</div>
+</div>
+
+<button id="btn-flotante" onclick="publicarChisme()">+</button>
+
+<!-- ═══════════════════════════════════════════
+     BANNER ADSENSE FIJO EN EL FONDO
+     Reemplazá data-ad-slot con tu Ad Unit ID
+     ═══════════════════════════════════════════ -->
+<div id="adsense-banner-fijo">
+    <ins class="adsbygoogle"
+         style="display:inline-block;width:320px;height:50px"
+         data-ad-client="ca-pub-3371788247358319"
+         data-ad-slot="REEMPLAZAR_CON_TU_AD_SLOT_ID"></ins>
+</div>
+
+<script>
+    const SUPABASE_URL = 'https://guunbgwzfpeilkybjnun.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_cSKDZdZlQYCe2sggl7f4_A_3ofoVGR9';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const APP_VERSION = '17.3.2';
+
+    // =====================================================================
+    // ESTADO GLOBAL
+    // =====================================================================
+    if (!localStorage.getItem('mi_id_anonimo')) {
+        localStorage.setItem('mi_id_anonimo', crypto.randomUUID());
+    }
+    const MI_ID = localStorage.getItem('mi_id_anonimo');
+
+    let todosLosPosts = [];
+    let postsFiltrados = [];
+    let paginaActual = 0;
+    const POSTS_POR_PAGINA = 20;
+    let filtroActual = 'recientes';
+    const votandoEn = new Set();
+
+    const emojis = ["🐵","🐒","🦍","🦧","🐶","🐕","🦮","🐕‍🦺","🐩","🐺","🦊","🦝","🐱","🐈","🐈‍⬛","🦁","🐯","🐅","🐆","🐴","🫎","🫏","🐎","🦄","🦓","🦌","🦬","🐮","🐂","🐃","🐄","🐷","🐖","🐗","🐽","🐏","🐑","🐐","🐪","🐫","🦙","🦒","🐘","🦣","🦏","🦛","🐭","🐁","🐀","🐹","🐰","🐇","🐿️","🦫","🦔","🦇","🐻","🐻‍❄️","🐨","🐼","🦥","🦦","🦨","🦘","🦡","🐾","🦃","🐔","🐓","🐣","🐤","🐥","🐦","🐧","🕊️","🦅","🦆","🦢","🦉","🦤","🪶","🦩","🦚","🦜","🪽","🐦‍⬛","🪿","🐦‍🔥","🐸","🐊","🐢","🦎","🐍","🐲","🐉","🦕","🦖","🐳","🐋","🐬","🦭","🐟","🐠","🐡","🦈","🐙","🐚","🪸","🪼","🦀","🦞","🦐","🦑","🦪","🐌","🦋","🐛","🐜","🐝","🪲","🐞","🦗","🪳","🕷️","🕸️","🦂","🦟","🪰","🪱","🦠","💐","🌸","💮","🪷","🏵️","🌹","🥀","🌺","🌻","🌼","🌷","🪻","🌱","🪴","🌲","🌳","🌴","🌵","🌾","🌿","☘️","🍀","🍁","🍂","🍃","🪹","🪺","🍄","🪾"];
+
+    function escaparHTML(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    // =====================================================================
+    // ADSENSE — activar banner fijo + interstitial al volver a la pestaña
+    // =====================================================================
+    let ultimoAnuncio = 0;
+    const COOLDOWN_ANUNCIO = 2 * 60 * 1000;
+
+    function activarAdSenseBanner() {
+        try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch(e) {}
+    }
+
+    function mostrarInterstitialWeb() {
+        if (Date.now() - ultimoAnuncio < COOLDOWN_ANUNCIO) return;
+        ultimoAnuncio = Date.now();
+
+        const modal = document.createElement('div');
+        modal.id = 'modal-interstitial-web';
+        modal.style.cssText = `
+            position:fixed; top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,0.96); z-index:9000; display:flex;
+            flex-direction:column; align-items:center; justify-content:center;
+        `;
+        modal.innerHTML = `
+            <div style="max-width:380px; width:90%; background:#111; border:1px solid #333; border-radius:20px; padding:20px; text-align:center;">
+                <div style="font-size:0.7rem; color:#555; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px;">Publicidad</div>
+                <ins class="adsbygoogle"
+                     style="display:block;width:300px;height:250px;margin:0 auto;"
+                     data-ad-client="ca-pub-3371788247358319"
+                     data-ad-slot="REEMPLAZAR_CON_TU_AD_SLOT_ID"
+                     data-ad-format="rectangle"
+                     data-full-width-responsive="false"></ins>
+                <button style="
+                    margin-top:16px; padding:12px 30px; background:#fff; color:#000;
+                    border:none; border-radius:12px; font-weight:bold; cursor:pointer; font-size:1rem;
+                " onclick="document.getElementById('modal-interstitial-web').remove()">
+                    Continuar →
+                </button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch(e) {}
+
+        // Auto-cierre a los 8 segundos
+        setTimeout(() => {
+            const m = document.getElementById('modal-interstitial-web');
+            if (m) m.remove();
+        }, 8000);
+    }
+
+    // Interstitial al volver a la pestaña
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') mostrarInterstitialWeb();
+    });
+
+    // =====================================================================
+    // PUSH NOTIFICATIONS
+    // =====================================================================
+    async function enviarPushNotification(idDestinatario, titulo, mensaje) {
+        try {
+            const res = await fetch(SUPABASE_URL + '/functions/v1/smart-api', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'apikey': SUPABASE_KEY,
+                    'Authorization': `Bearer ${SUPABASE_KEY}`
+                },
+                body: JSON.stringify({ idDestinatario, titulo, mensaje })
+            });
+            const data = await res.json();
+            console.log("Push result:", JSON.stringify(data));
+        } catch(e) {
+            console.log("Error enviando push notification:", e);
+        }
+    }
+
+    // =====================================================================
+    // TOASTS
+    // =====================================================================
+    function mostrarToastXP(puntos) {
+        const toast = document.createElement('div');
+        const esPositivo = puntos > 0;
+        toast.className = 'toast-xp';
+        toast.innerText = (esPositivo ? '+' : '') + puntos + ' XP';
+        toast.style.backgroundColor = esPositivo ? '#2ecc71' : '#e74c3c';
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateX(-50%) translateY(-20px)';
+            setTimeout(() => toast.remove(), 500);
+        }, 1500);
+    }
+
+    function mostrarToastError(msg) {
+        const toast = document.createElement('div');
+        toast.className = 'toast-xp';
+        toast.style.backgroundColor = '#c0392b';
+        toast.innerText = msg;
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateX(-50%) translateY(-20px)';
+            setTimeout(() => toast.remove(), 500);
+        }, 2000);
+    }
+
+    function mostrarToastExito(msg) {
+        const toast = document.createElement('div');
+        toast.className = 'toast-xp';
+        toast.style.backgroundColor = '#27ae60';
+        toast.innerText = msg;
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateX(-50%) translateY(-20px)';
+            setTimeout(() => toast.remove(), 500);
+        }, 1800);
+    }
+
+    // =====================================================================
+    // PRESENCIA ONLINE
+    // =====================================================================
+    async function actualizarPresencia() {
+        try {
+            await db.from('perfiles').upsert({ id: MI_ID, ultima_conexion: new Date().toISOString(), app_version: APP_VERSION });
+        } catch(e) { console.log("Error actualizando presencia:", e); }
+    }
+
+    async function obtenerUsuariosActivos() {
+        try {
+            const cincoMinutosAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+            const { count, error } = await db.from('perfiles')
+                .select('*', { count: 'exact', head: true })
+                .gt('ultima_conexion', cincoMinutosAgo);
+            if (!error) {
+                document.getElementById('online-count').innerText = `${(count || 0) + 3} ACTIVOS`;
+            }
+        } catch(e) { console.log("Error obteniendo usuarios activos:", e); }
+    }
+
+    // =====================================================================
+    // INICIALIZACIÓN
+    // =====================================================================
+    window.addEventListener('load', async () => {
+        const cerrarSplash = () => {
+            document.getElementById('splash-screen').classList.add('splash-hidden');
+            verificarTerminos();
+        };
+        const splashTimeout = setTimeout(cerrarSplash, 2000);
+        try {
+            await actualizarPresencia();
+            obtenerUsuariosActivos();
+            const { data: perfil } = await db.from('perfiles').select('xp, nivel').eq('id', MI_ID).single();
+            if (perfil) actualizarInterfazNivel(perfil.xp || 0, perfil.nivel || 1);
+        } catch (e) {
+            console.log("Error en inicialización:", e);
+        } finally {
+            clearTimeout(splashTimeout);
+            cerrarSplash();
+        }
+        // Activar AdSense banner
+        activarAdSenseBanner();
+    });
+
+    // =====================================================================
+    // TÉRMINOS Y CONDICIONES
+    // =====================================================================
+    function verificarTerminos() {
+        if (!localStorage.getItem('terminos_aceptados')) {
+            document.getElementById('modal-terminos').style.display = 'flex';
+        }
+    }
+
+    async function aceptarTerminos() {
+        localStorage.setItem('terminos_aceptados', 'true');
+        if (!localStorage.getItem('notif_respondido')) {
+            document.getElementById('seccion-notif').style.display = 'block';
+            document.querySelector('.modal-botones').style.display = 'none';
+        } else {
+            document.getElementById('modal-terminos').style.display = 'none';
+        }
+    }
+
+    async function aceptarNotificaciones() {
+        localStorage.setItem('notif_respondido', 'true');
+        localStorage.setItem('notif_aceptado', 'true');
+        document.getElementById('modal-terminos').style.display = 'none';
+        // Pedir permiso de notificaciones del browser
+        try {
+            if (typeof Notification !== 'undefined') {
+                await Notification.requestPermission();
+            }
+        } catch(e) { console.log("Error pidiendo permiso notificaciones:", e); }
+    }
+
+    function rechazarNotificaciones() {
+        localStorage.setItem('notif_respondido', 'true');
+        localStorage.setItem('notif_aceptado', 'false');
+        document.getElementById('modal-terminos').style.display = 'none';
+    }
+
+    function cerrarApp() { window.location.href = "https://www.google.com"; }
+    function abrirModalGeneral(id) { document.getElementById(id).style.display = 'flex'; }
+    function cerrarModalGeneral(id) { document.getElementById(id).style.display = 'none'; }
+    function irArriba() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+    function solicitarConfirmacion(titulo, msg, accion) {
+        document.getElementById('confirm-titulo').innerText = titulo;
+        document.getElementById('confirm-msg').innerText = msg;
+        const btn = document.getElementById('btn-confirmar-accion');
+        btn.onclick = () => { accion(); cerrarModalGeneral('modal-confirmacion'); };
+        abrirModalGeneral('modal-confirmacion');
+    }
+
+    function obtenerIdentidad(id) {
+        const seed = id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+        return { emoji: emojis[seed % emojis.length] };
+    }
+
+    function generarAvatarDiceBear(seed) {
+        return `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(seed)}`;
+    }
+
+    function obtenerEmojiRespaldo(seed) {
+        const hash = seed.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+        return emojis[hash % emojis.length];
+    }
+
+    function formatearFecha(fechaStr) {
+        const fecha = new Date(fechaStr);
+        return fecha.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    }
+
+    // =====================================================================
+    // NIVELES Y XP
+    // =====================================================================
+    function calcularProgreso(xpActual, nivelActual) {
+        const xpNecesaria = nivelActual * 100;
+        return {
+            porcentaje: Math.min((xpActual / xpNecesaria) * 100, 100),
+            xpFaltante: xpNecesaria - xpActual
+        };
+    }
+
+    async function sumarXP(puntos) {
+        try {
+            const { data: perfil, error } = await db.from('perfiles').select('xp, nivel').eq('id', MI_ID).single();
+            if (error) throw error;
+
+            let nuevaXP = Math.max(0, (perfil.xp || 0) + puntos);
+            let nuevoNivel = perfil.nivel || 1;
+            let subioNivel = false;
+
+            if (nuevaXP >= nuevoNivel * 100) {
+                nuevaXP = nuevaXP - nuevoNivel * 100;
+                nuevoNivel++;
+                subioNivel = true;
+            }
+
+            const { error: updateError } = await db.from('perfiles').update({ xp: nuevaXP, nivel: nuevoNivel }).eq('id', MI_ID);
+            if (updateError) throw updateError;
+
+            if (subioNivel) mostrarToastNivel(nuevoNivel);
+            mostrarToastXP(puntos);
+            actualizarInterfazNivel(nuevaXP, nuevoNivel);
+        } catch (err) { console.error("Error en sumarXP:", err); }
+    }
+
+    function mostrarToastNivel(nivel) {
+        const toast = document.createElement('div');
+        toast.className = 'toast-xp';
+        toast.style.backgroundColor = '#ffcc00';
+        toast.style.color = '#000';
+        toast.style.fontSize = '16px';
+        toast.style.padding = '12px 24px';
+        toast.innerText = `🧉 ¡Subiste al Nivel ${nivel}!`;
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateX(-50%) translateY(-20px)';
+            setTimeout(() => toast.remove(), 500);
+        }, 2500);
+    }
+
+    function actualizarInterfazNivel(xp, nivel) {
+        const progreso = calcularProgreso(xp, nivel);
+        const barra = document.getElementById('barra-xp');
+        const txtXP = document.getElementById('txt-xp');
+        const txtRango = document.getElementById('txt-rango');
+        const barraContainer = barra ? barra.parentElement : null;
+
+        if (barra) barra.style.width = progreso.porcentaje + "%";
+        if (txtXP) txtXP.innerText = `${xp} / ${nivel * 100} XP`;
+
+        let color1, color2, borderColor;
+        if (nivel >= 15) {
+            color1 = '#1a7a40'; color2 = '#2ecc71'; borderColor = '#2ecc71';
+        } else if (nivel >= 10) {
+            color1 = '#922b21'; color2 = '#e74c3c'; borderColor = '#e74c3c';
+        } else if (nivel >= 5) {
+            color1 = '#1a5276'; color2 = '#1e90ff'; borderColor = '#1e90ff';
+        } else {
+            color1 = '#ff4500'; color2 = '#ff8c00'; borderColor = '#ff8c00';
+        }
+        if (barra) barra.style.background = `linear-gradient(90deg, ${color1}, ${color2})`;
+        if (barraContainer) barraContainer.style.borderColor = borderColor;
+        if (txtXP) txtXP.style.color = color2;
+
+        let rango = "Vecino Curioso 🧐";
+        if (nivel >= 2)  rango = "Mirón de Balcón 👀";
+        if (nivel >= 3)  rango = "Oído Fino 👂";
+        if (nivel >= 4)  rango = "Lengua Suelta 😜";
+        if (nivel >= 5)  rango = "Chismoso Novato 🕵️";
+        if (nivel >= 6)  rango = "Soplón de Barrio 📢";
+        if (nivel >= 7)  rango = "Cotilla en Ascenso 📈";
+        if (nivel >= 8)  rango = "Espía de Patio 🌿";
+        if (nivel >= 9)  rango = "Bocón Confiable 🗣️";
+        if (nivel >= 10) rango = "Chismoso Profesional 🧐";
+        if (nivel >= 11) rango = "Agente del Vecindario 🕴️";
+        if (nivel >= 12) rango = "Corresponsal Callejero 📰";
+        if (nivel >= 13) rango = "Informante de Élite 🎖️";
+        if (nivel >= 14) rango = "Oráculo del Barrio 🔮";
+        if (nivel >= 15) rango = "Maestro del Rumor 🎭";
+        if (nivel >= 16) rango = "Embajador del Chisme 🏅";
+        if (nivel >= 17) rango = "Leyenda Urbana 🌆";
+        if (nivel >= 18) rango = "Gran Chismólogo 📜";
+        if (nivel >= 19) rango = "Patriarca del Cotilleo 👴";
+        if (nivel >= 20) rango = "El Chismecitos 👑";
+        if (txtRango) txtRango.innerText = `Nivel ${nivel}: ${rango}`;
+    }
+
+    // =====================================================================
+    // CARGA Y FILTRADO DE POSTS
+    // =====================================================================
+    async function actualizarPostEnFeed(idPost) {
+        try {
+            const { data: post, error } = await db.from('publicaciones')
+                .select('*, reacciones (tipo), comentarios (*)')
+                .eq('id', idPost).single();
+            if (error || !post) return;
+
+            const idx = todosLosPosts.findIndex(p => p.id === idPost);
+            if (idx !== -1) todosLosPosts[idx] = post;
+
+            const card = document.getElementById(`post-${idPost}`);
+            if (!card) return;
+
+            let nivelAutor = post.nivel_autor || 1;
+            if (!post.nivel_autor) {
+                try {
+                    const { data: perfil } = await db.from('perfiles').select('nivel').eq('id', post.id_autor).single();
+                    if (perfil) nivelAutor = perfil.nivel || 1;
+                } catch(e) {}
+            }
+
+            const rangoInfo = obtenerRangoInfo(nivelAutor);
+            if (rangoInfo) {
+                card.className = `card ${rangoInfo.clase}`;
+                card.innerHTML = `<span class="${rangoInfo.badgeClase}">${rangoInfo.label}</span>` + generarHTMLPost(post);
+            } else {
+                card.className = 'card';
+                card.innerHTML = generarHTMLPost(post);
+            }
+        } catch(e) { console.error("Error actualizando post en feed:", e); }
+    }
+
+    async function cargarPosts(resetPagina = true) {
+        try {
+            document.getElementById('estado').style.display = 'block';
+            document.getElementById('estado').style.color = '#666';
+            document.getElementById('estado').innerText = 'Cargando...';
+            const { data, error } = await db.from('publicaciones')
+                .select('*, reacciones (tipo), comentarios (*)')
+                .order('fecha_creacion', { ascending: false });
+            if (error) throw error;
+            const reportados = obtenerPostsReportados();
+            todosLosPosts = data.filter(p => !reportados.includes(p.id));
+            if (!resetPagina) {
+                filtrarTodoSinReset();
+            } else {
+                filtrarTodo();
+            }
+        } catch(e) {
+            console.error("Error cargando posts:", e);
+            document.getElementById('lista-posts').innerHTML = `
+                <div class="feed-error">
+                    <p>😬 No se pudo cargar el feed.<br>Chequeá tu conexión.</p>
+                    <button onclick="cargarPosts()">Reintentar</button>
+                </div>`;
+            document.getElementById('estado').style.display = 'none';
+        }
+    }
+
+    function refrescarFeed() {
+        paginaActual = 0;
+        cargarPosts(true);
+    }
+
+    function filtrarTodo() {
+        const palabra = document.getElementById('buscador').value.toLowerCase();
+        const fechaSel = document.getElementById('calendario').value;
+        let filtrados = todosLosPosts.filter(p => {
+            const matchP = p.contenido.toLowerCase().includes(palabra);
+            const matchF = fechaSel ? p.fecha_creacion.startsWith(fechaSel) : true;
+            return matchP && matchF;
+        });
+        if (filtroActual === 'recientes') {
+            filtrados.sort((a, b) => new Date(b.fecha_creacion) - new Date(a.fecha_creacion));
+        } else {
+            filtrados.sort((a, b) => {
+                if (b.comentarios.length !== a.comentarios.length) return b.comentarios.length - a.comentarios.length;
+                const likesA = a.reacciones.filter(r => r.tipo === 'fuego').length;
+                const likesB = b.reacciones.filter(r => r.tipo === 'fuego').length;
+                return likesB - likesA;
+            });
+        }
+        postsFiltrados = filtrados;
+        paginaActual = 0;
+        renderizarPosts(postsFiltrados, true);
+    }
+
+    function filtrarTodoSinReset() {
+        const palabra = document.getElementById('buscador').value.toLowerCase();
+        const fechaSel = document.getElementById('calendario').value;
+        let filtrados = todosLosPosts.filter(p => {
+            const matchP = p.contenido.toLowerCase().includes(palabra);
+            const matchF = fechaSel ? p.fecha_creacion.startsWith(fechaSel) : true;
+            return matchP && matchF;
+        });
+        if (filtroActual === 'recientes') {
+            filtrados.sort((a, b) => new Date(b.fecha_creacion) - new Date(a.fecha_creacion));
+        } else {
+            filtrados.sort((a, b) => {
+                if (b.comentarios.length !== a.comentarios.length) return b.comentarios.length - a.comentarios.length;
+                const likesA = a.reacciones.filter(r => r.tipo === 'fuego').length;
+                const likesB = b.reacciones.filter(r => r.tipo === 'fuego').length;
+                return likesB - likesA;
+            });
+        }
+        postsFiltrados = filtrados;
+        const contenedor = document.getElementById('lista-posts');
+        document.getElementById('estado').style.display = 'none';
+        const visibles = filtrados.slice(0, (paginaActual + 1) * POSTS_POR_PAGINA);
+        contenedor.innerHTML = visibles.length ? '' : '<p style="text-align:center;color:#444;margin-top:20px;">Sin resultados.</p>';
+        visibles.forEach(post => {
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.id = `post-${post.id}`;
+            div.innerHTML = generarHTMLPost(post);
+            contenedor.appendChild(div);
+        });
+        const hayMas = (paginaActual + 1) * POSTS_POR_PAGINA < filtrados.length;
+        if (hayMas) {
+            const btn = document.createElement('button');
+            btn.id = 'btn-cargar-mas';
+            btn.textContent = 'Cargar más 👇';
+            btn.style.cssText = 'display:block;width:100%;max-width:500px;margin:10px auto 20px;padding:14px;background:#111;border:1px solid #333;color:#888;border-radius:12px;font-size:1rem;cursor:pointer;font-weight:bold;';
+            btn.onclick = () => { paginaActual++; renderizarPosts(postsFiltrados); };
+            contenedor.appendChild(btn);
+        }
+    }
+
+    // =====================================================================
+    // RENDERIZADO
+    // =====================================================================
+    function generarHTMLPost(post, esDetalle = false) {
+        const likes = post.reacciones.filter(r => r.tipo === 'fuego').length;
+        const dislikes = post.reacciones.filter(r => r.tipo === 'hielo').length;
+        const avatarSeed = post.icono || Math.random().toString(36).substring(2, 15);
+        const avatarURL = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(avatarSeed)}`;
+
+        const comentariosRaiz = post.comentarios
+            .filter(c => !c.id_comentario_padre)
+            .sort((a, b) => new Date(b.fecha_creacion) - new Date(a.fecha_creacion));
+        const respuestasPorPadre = {};
+        post.comentarios.filter(c => c.id_comentario_padre).forEach(c => {
+            if (!respuestasPorPadre[c.id_comentario_padre]) respuestasPorPadre[c.id_comentario_padre] = [];
+            respuestasPorPadre[c.id_comentario_padre].push(c);
+        });
+
+        const totalRaiz = comentariosRaiz.length;
+        const limite = 3;
+        let htmlComentarios = "";
+        const renderizar = lista => lista.map(c => renderComentarioUI(c, post.id, post.id_autor, respuestasPorPadre, esDetalle)).join('');
+
+        if (!esDetalle && totalRaiz > limite) {
+            htmlComentarios = renderizar(comentariosRaiz.slice(0, limite));
+            htmlComentarios += `<details><summary>Ver ${totalRaiz - limite} más...</summary>${renderizar(comentariosRaiz.slice(limite))}</details>`;
+        } else {
+            htmlComentarios = renderizar(comentariosRaiz);
+        }
+
+        return `
+            <div class="post-header">
+                <img src="${avatarURL}" alt="Avatar" style="width:40px;height:40px;border-radius:50%;background:#222;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                <div style="display:none;width:40px;height:40px;border-radius:50%;background:#222;align-items:center;justify-content:center;font-size:1.8rem;">${obtenerEmojiRespaldo(avatarSeed)}</div>
+                <div style="text-align:right">
+                    <span class="fecha">${formatearFecha(post.fecha_creacion)}</span><br>
+                    ${post.id_autor === MI_ID ? `<div style="display:flex;gap:12px;justify-content:flex-end;"><button class="btn-accion" style="font-size:1rem;" onclick="editarPost('${escaparHTML(post.id)}', this)">✏️</button><button class="btn-accion" onclick="borrarPost('${escaparHTML(post.id)}')">🗑️</button></div>` : ''}
+                </div>
+            </div>
+            <p class="texto">${escaparHTML(post.contenido)}</p>
+            <div class="botones">
+                <div style="display:flex;gap:20px">
+                    <button class="btn-accion" style="color:#ff4500" id="btn-fuego-${escaparHTML(post.id)}" onclick="votar('${escaparHTML(post.id)}', 'fuego')">👍 ${likes}</button>
+                    <button class="btn-accion" style="color:#00bfff" id="btn-hielo-${escaparHTML(post.id)}" onclick="votar('${escaparHTML(post.id)}', 'hielo')">👎 ${dislikes}</button>
+                    <button class="btn-accion" style="color:#888;" id="btn-com-${escaparHTML(post.id)}" onclick="abrirDetalle('${escaparHTML(post.id)}')">💬 ${post.comentarios.length}</button>
+                </div>
+                <button class="btn-accion" onclick="reportarPost('${escaparHTML(post.id)}')">🚩</button>
+            </div>
+            ${esDetalle ? `<div class="lista-comentarios" style="margin-top:15px; border-top:1px solid #222;">${htmlComentarios}</div>
+                <div class="form-comentario">
+                    <input type="text" id="in-${escaparHTML(post.id)}${esDetalle?'_det':''}" class="input-comentario" placeholder="Responder..." maxlength="500">
+                    <button class="btn-enviar-com" style="background:none; border:none; color:#fff; cursor:pointer;" onclick="comentar('${escaparHTML(post.id)}', '${escaparHTML(post.id_autor)}', ${esDetalle})">></button>
+                </div>` : ''}
+            ${esDetalle ? `<button onclick="cerrarModalGeneral('modal-detalle')" style="width:100%; margin-top:15px; padding:12px; background:#222; border:none; border-radius:12px; color:#fff;">Cerrar</button>` : ''}
+        `;
+    }
+
+    function renderComentarioUI(c, idPost, idAutorPost, respuestasPorPadre = {}, esDetalle = false) {
+        const seedComentario = c.id || Math.random().toString();
+        const avatarComentarioURL = generarAvatarDiceBear(seedComentario);
+        const respuestas = (respuestasPorPadre[c.id] || []).sort((a, b) => new Date(b.fecha_creacion) - new Date(a.fecha_creacion));
+        const sufDetalle = esDetalle ? '_det' : '';
+
+        const limiteRespuestas = 3;
+        const totalRespuestas = respuestas.length;
+
+        const renderRespuesta = (r) => {
+            const seedRespuesta = r.id || Math.random().toString();
+            const avatarRespuestaURL = generarAvatarDiceBear(seedRespuesta);
+            return `<div class="comentario-respuesta">
+                <div style="display:flex;gap:6px;align-items:center;">
+                    <img src="${avatarRespuestaURL}" alt="Avatar" style="width:24px;height:24px;border-radius:50%;background:#222;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                    <div style="display:none;width:24px;height:24px;border-radius:50%;background:#222;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;">${obtenerEmojiRespaldo(seedRespuesta)}</div>
+                    <span>${escaparHTML(r.contenido)}</span>
+                </div>
+                ${r.id_autor === MI_ID ? `<div style="display:flex;gap:12px;flex-shrink:0;"><button class="btn-accion" style="font-size:0.85rem;" onclick="editarComentario('${escaparHTML(r.id)}', this)">✏️</button><button class="btn-accion" style="font-size:0.9rem;" onclick="borrarComentario('${escaparHTML(r.id)}')">🗑️</button></div>` : ''}
+            </div>`;
+        };
+
+        let htmlRespuestas = '';
+        if (totalRespuestas > 0) {
+            if (totalRespuestas > limiteRespuestas) {
+                const respuestasVisibles = respuestas.slice(0, limiteRespuestas).map(renderRespuesta).join('');
+                const respuestasOcultas = respuestas.slice(limiteRespuestas).map(renderRespuesta).join('');
+                htmlRespuestas = `
+                    <div class="respuestas-container">
+                        ${respuestasVisibles}
+                        <details style="margin-top:8px;">
+                            <summary style="cursor:pointer;color:#666;font-size:0.75rem;padding:6px 0;user-select:none;list-style:none;">Ver ${totalRespuestas - limiteRespuestas} respuesta${totalRespuestas - limiteRespuestas > 1 ? 's' : ''} más</summary>
+                            ${respuestasOcultas}
+                        </details>
+                    </div>`;
+            } else {
+                htmlRespuestas = `
+                    <div class="respuestas-container">
+                        ${respuestas.map(renderRespuesta).join('')}
+                    </div>`;
+            }
+        }
+
+        return `<div class="comentario">
+            <div style="width:100%">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <img src="${avatarComentarioURL}" alt="Avatar" style="width:28px;height:28px;border-radius:50%;background:#222;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                        <div style="display:none;width:28px;height:28px;border-radius:50%;background:#222;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;">${obtenerEmojiRespaldo(seedComentario)}</div>
+                        <span>${escaparHTML(c.contenido)}</span>
+                    </div>
+                    <div style="display:flex;gap:12px;align-items:center;flex-shrink:0;">
+                        <button class="btn-responder" onclick="toggleFormRespuesta('${escaparHTML(c.id)}')">↩ Responder</button>
+                        ${c.id_autor === MI_ID ? `<button class="btn-accion" style="font-size:0.85rem;" onclick="editarComentario('${escaparHTML(c.id)}', this)">✏️</button><button class="btn-accion" style="font-size:0.9rem;" onclick="borrarComentario('${escaparHTML(c.id)}')">🗑️</button>` : ''}
+                    </div>
+                </div>
+                ${htmlRespuestas}
+                <div id="form-resp-${escaparHTML(c.id)}" style="display:none;" class="form-respuesta">
+                    <input type="text" id="in-resp-${escaparHTML(c.id)}${sufDetalle}" class="input-respuesta" placeholder="Respondiendo..." maxlength="500">
+                    <button style="background:none;border:none;color:#fff;cursor:pointer;" onclick="enviarRespuesta('${escaparHTML(c.id)}','${escaparHTML(idPost)}','${escaparHTML(c.id_autor)}','${escaparHTML(idAutorPost)}',${esDetalle})">›</button>
+                </div>
+            </div>
+        </div>`;
+    }
+
+    async function renderizarPosts(posts, reset = false) {
+        const contenedor = document.getElementById('lista-posts');
+        document.getElementById('estado').style.display = 'none';
+        const inicio = paginaActual * POSTS_POR_PAGINA;
+        const slice = posts.slice(inicio, inicio + POSTS_POR_PAGINA);
+
+        if (reset) contenedor.innerHTML = slice.length ? '' : '<p style="text-align:center;color:#444;margin-top:20px;">Sin resultados.</p>';
+
+        const btnViejo = document.getElementById('btn-cargar-mas');
+        if (btnViejo) btnViejo.remove();
+
+        const idsAutores = [...new Set(slice.map(p => p.id_autor))];
+        let mapaNiveles = {};
+        try {
+            const { data: niveles } = await db.from('perfiles').select('id, nivel').in('id', idsAutores);
+            if (niveles) niveles.forEach(n => mapaNiveles[n.id] = n.nivel);
+        } catch(e) { console.log("Error cargando niveles:", e); }
+
+        slice.forEach(post => {
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.id = `post-${post.id}`;
+            const nivelAutor = post.nivel_autor || mapaNiveles[post.id_autor] || 1;
+            const rangoInfo = obtenerRangoInfo(nivelAutor);
+            if (rangoInfo) {
+                div.classList.add(rangoInfo.clase);
+                div.innerHTML = `<span class="${rangoInfo.badgeClase}">${rangoInfo.label}</span>` + generarHTMLPost(post);
+            } else {
+                div.innerHTML = generarHTMLPost(post);
+            }
+            contenedor.appendChild(div);
+        });
+
+        const hayMas = inicio + POSTS_POR_PAGINA < posts.length;
+        if (hayMas) {
+            const btn = document.createElement('button');
+            btn.id = 'btn-cargar-mas';
+            btn.textContent = 'Cargar más 👇';
+            btn.style.cssText = 'display:block;width:100%;max-width:500px;margin:10px auto 20px;padding:14px;background:#111;border:1px solid #333;color:#888;border-radius:12px;font-size:1rem;cursor:pointer;font-weight:bold;';
+            btn.onclick = () => { paginaActual++; renderizarPosts(postsFiltrados); };
+            contenedor.appendChild(btn);
+        }
+    }
+
+    // =====================================================================
+    // COMENTARIOS
+    // =====================================================================
+    async function comentar(idPost, idAutorPost, esDetalle = false) {
+        const sufijo = esDetalle ? '_det' : '';
+        const input = document.getElementById(`in-${idPost}${sufijo}`);
+        const texto = input.value.trim();
+        if (!texto) return;
+
+        const COOLDOWN_COM = 2 * 60 * 1000;
+        const ultimoCom = parseInt(localStorage.getItem('ultimo_comentario_ts_' + idPost) || '0');
+        const tiempoRestanteCom = COOLDOWN_COM - (Date.now() - ultimoCom);
+        if (tiempoRestanteCom > 0) {
+            const segs = Math.ceil(tiempoRestanteCom / 1000);
+            const mins = Math.floor(segs / 60);
+            const segsRest = segs % 60;
+            const msg = mins > 0
+                ? `⏳ Esperá ${mins} min ${segsRest > 0 ? segsRest + ' seg' : ''} para comentar de nuevo en este post.`
+                : `⏳ Esperá ${segs} segundos para comentar de nuevo en este post.`;
+            mostrarToastError(msg.trim());
+            return;
+        }
+
+        const btnEnviar = input.nextElementSibling;
+        if (btnEnviar) btnEnviar.disabled = true;
+        input.disabled = true;
+
+        try {
+            await db.from('comentarios').insert([{ id_publicacion: idPost, contenido: texto, id_autor: MI_ID }]);
+            localStorage.setItem('ultimo_comentario_ts_' + idPost, Date.now().toString());
+            await sumarXP(5);
+
+            if (idAutorPost && idAutorPost !== 'null' && idAutorPost !== MI_ID) {
+                const mensajeNotif = "Comentaron tu chisme: " + texto.substring(0, 15) + "...";
+                await db.from('notificaciones').insert([{ id_destinatario: idAutorPost, id_publicacion: idPost, mensaje: mensajeNotif }]);
+                await enviarPushNotification(idAutorPost, '💬 Comentaron tu chisme', mensajeNotif);
+            }
+
+            input.value = '';
+            if (esDetalle) {
+                const { data } = await db.from('publicaciones').select('*, reacciones (tipo), comentarios (*)').eq('id', idPost).single();
+                document.getElementById('contenido-detalle').innerHTML = generarHTMLPost(data, true);
+            }
+            await actualizarPostEnFeed(idPost);
+        } catch(e) {
+            console.error("Error al comentar:", e);
+        } finally {
+            if (btnEnviar) btnEnviar.disabled = false;
+            input.disabled = false;
+        }
+    }
+
+    async function abrirDetalle(idPost) {
+        try {
+            const post = todosLosPosts.find(p => p.id === idPost);
+            if (post) {
+                document.getElementById('contenido-detalle').innerHTML = generarHTMLPost(post, true);
+                abrirModalGeneral('modal-detalle');
+            }
+            const { data } = await db.from('publicaciones').select('*, reacciones (tipo), comentarios (*)').eq('id', idPost).single();
+            if (data) {
+                document.getElementById('contenido-detalle').innerHTML = generarHTMLPost(data, true);
+                const input = document.getElementById(`in-${idPost}_det`);
+                if (input) setTimeout(() => input.focus(), 100);
+            }
+        } catch(e) { console.error("Error abriendo detalle:", e); }
+    }
+
+    function toggleFormRespuesta(idComentario) {
+        const form = document.getElementById(`form-resp-${idComentario}`);
+        if (!form) return;
+        const visible = form.style.display === 'flex';
+        form.style.display = visible ? 'none' : 'flex';
+        if (!visible) {
+            const input = form.querySelector('input');
+            if (input) input.focus();
+        }
+    }
+
+    async function enviarRespuesta(idComentarioPadre, idPost, idAutorCom, idAutorPost, esDetalle) {
+        const sufDetalle = esDetalle ? '_det' : '';
+        const input = document.getElementById(`in-resp-${idComentarioPadre}${sufDetalle}`);
+        if (!input) return;
+        const texto = input.value.trim();
+        if (!texto) return;
+
+        const COOLDOWN_COM = 1 * 60 * 1000;
+        const ultimoCom = parseInt(localStorage.getItem('ultimo_comentario_ts_' + idPost) || '0');
+        const tiempoRestante = COOLDOWN_COM - (Date.now() - ultimoCom);
+        if (tiempoRestante > 0) {
+            const segs = Math.ceil(tiempoRestante / 1000);
+            mostrarToastError(`⏳ Esperá ${segs} segundos para responder de nuevo.`);
+            return;
+        }
+
+        input.disabled = true;
+        const btnEnviar = input.nextElementSibling;
+        if (btnEnviar) btnEnviar.disabled = true;
+
+        try {
+            await db.from('comentarios').insert([{
+                id_publicacion: idPost,
+                contenido: texto,
+                id_autor: MI_ID,
+                id_comentario_padre: idComentarioPadre
+            }]);
+            localStorage.setItem('ultimo_comentario_ts_' + idPost, Date.now().toString());
+            await sumarXP(5);
+
+            const mensajeNotif = "Respondieron en un hilo donde participaste: " + texto.substring(0, 15) + "...";
+            const destinatariosSet = new Set();
+            if (idAutorCom && idAutorCom !== 'null') destinatariosSet.add(idAutorCom);
+            try {
+                const { data: respuestasHilo } = await db.from('comentarios')
+                    .select('id_autor')
+                    .eq('id_comentario_padre', idComentarioPadre);
+                if (respuestasHilo) respuestasHilo.forEach(r => { if (r.id_autor) destinatariosSet.add(r.id_autor); });
+            } catch(e) {}
+            destinatariosSet.delete(MI_ID);
+            for (const dest of destinatariosSet) {
+                await db.from('notificaciones').insert([{ id_destinatario: dest, id_publicacion: idPost, mensaje: mensajeNotif }]);
+                await enviarPushNotification(dest, '↩️ Respondieron en tu hilo', mensajeNotif);
+            }
+
+            input.value = '';
+            document.getElementById(`form-resp-${idComentarioPadre}`).style.display = 'none';
+            await actualizarPostEnFeed(idPost);
+        } catch(e) {
+            console.error("Error al responder:", e);
+            mostrarToastError("Error al responder. Intentá de nuevo.");
+        } finally {
+            input.disabled = false;
+            if (btnEnviar) btnEnviar.disabled = false;
+        }
+    }
+
+    // =====================================================================
+    // NOTIFICACIONES
+    // =====================================================================
+    let ultimaNotifVista = null;
+
+    async function chequearNotificaciones() {
+        try {
+            const { data } = await db.from('notificaciones')
+                .select('*').eq('id_destinatario', MI_ID).order('fecha_creacion', { ascending: false });
+
+            const badge = document.getElementById('notif-badge');
+            const panel = document.getElementById('panel-notificaciones');
+
+            if (data && data.length > 0) {
+                const noLeidas = data.filter(n => !n.leida);
+                if (noLeidas.length > 0 && noLeidas[0].id !== ultimaNotifVista) {
+                    ultimaNotifVista = noLeidas[0].id;
+                    try {
+                        if (typeof Notification !== 'undefined' && Notification.permission === "granted") {
+                            new Notification("Chismecitos 🧉", { body: noLeidas[0].mensaje, icon: 'logo.png' });
+                        }
+                    } catch(e) {}
+                }
+                badge.style.display = noLeidas.length > 0 ? 'block' : 'none';
+                panel.innerHTML = `
+                    <div class="notif-header">
+                        <span>Notificaciones</span>
+                        <button class="btn-borrar-notifs" onclick="borrarTodasNotificaciones()">🗑️ Borrar todas</button>
+                    </div>
+                ` + data.map(n => `
+                    <div class="notif-item ${!n.leida ? 'notif-no-leida' : ''}" onclick="marcarLeida('${escaparHTML(n.id)}', '${escaparHTML(n.id_publicacion)}')">
+                        <div class="${!n.leida ? 'notif-punto' : 'notif-punto-leido'}"></div>
+                        <span>${escaparHTML(n.mensaje)}</span>
+                    </div>`
+                ).join('');
+            } else {
+                badge.style.display = 'none';
+                panel.innerHTML = `<div class="notif-item" style="text-align:center; color:#555; justify-content:center;">Sin notificaciones</div>`;
+            }
+        } catch(e) { console.log("Error chequeando notificaciones:", e); }
+    }
+
+    async function borrarTodasNotificaciones() {
+        try {
+            await db.from('notificaciones').delete().eq('id_destinatario', MI_ID);
+            document.getElementById('notif-badge').style.display = 'none';
+            document.getElementById('panel-notificaciones').innerHTML =
+                `<div class="notif-item" style="text-align:center; color:#555;">Sin notificaciones</div>`;
+        } catch(e) { console.error("Error borrando notificaciones:", e); }
+    }
+
+    async function marcarLeida(idNotif, idPost) {
+        try {
+            await db.from('notificaciones').update({ leida: true }).eq('id', idNotif);
+            toggleNotificaciones();
+            const { data } = await db.from('publicaciones').select('*, reacciones (tipo), comentarios (*)').eq('id', idPost).single();
+            if (data) {
+                document.getElementById('contenido-detalle').innerHTML = generarHTMLPost(data, true);
+                abrirModalGeneral('modal-detalle');
+            } else {
+                mostrarToastError("La publicación ya no existe.");
+            }
+        } catch(e) { console.error("Error marcando notificación como leída:", e); }
+    }
+
+    function cambiarTab(f) {
+        filtroActual = f;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(`tab-${f}`).classList.add('active');
+        filtrarTodo();
+    }
+
+    function limpiarFiltros() {
+        document.getElementById('buscador').value = '';
+        document.getElementById('calendario').value = '';
+        filtrarTodo();
+    }
+
+    // =====================================================================
+    // VOTAR
+    // =====================================================================
+    function lanzarParticulas(btn, tipo) {
+        const rect = btn.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const emojisP = tipo === 'fuego'
+            ? ['❤️', '🔥', '❤️', '💖', '🔥', '❤️', '💕']
+            : ['💀', '😂', '💀', '😹', '💀', '☠️', '😂'];
+        const count = 8;
+        for (let i = 0; i < count; i++) {
+            const el = document.createElement('span');
+            el.className = 'particula';
+            el.textContent = emojisP[i % emojisP.length];
+            const angle = (360 / count) * i + (Math.random() * 30 - 15);
+            const dist = 55 + Math.random() * 40;
+            const rad = (angle * Math.PI) / 180;
+            el.style.setProperty('--tx', `${Math.cos(rad) * dist}px`);
+            el.style.setProperty('--ty', `${Math.sin(rad) * dist}px`);
+            el.style.left = `${cx}px`;
+            el.style.top = `${cy}px`;
+            document.body.appendChild(el);
+            el.addEventListener('animationend', () => el.remove());
+        }
+        btn.classList.remove('btn-pop');
+        void btn.offsetWidth;
+        btn.classList.add('btn-pop');
+        btn.addEventListener('animationend', () => btn.classList.remove('btn-pop'), { once: true });
+        if (navigator.vibrate) navigator.vibrate(30);
+    }
+
+    async function votar(id, t) {
+        if (votandoEn.has(id)) return;
+        votandoEn.add(id);
+
+        const btnFuego = document.getElementById(`btn-fuego-${id}`);
+        const btnHielo = document.getElementById(`btn-hielo-${id}`);
+        if (btnFuego) btnFuego.disabled = true;
+        if (btnHielo) btnHielo.disabled = true;
+
+        const btnActivo = t === 'fuego' ? btnFuego : btnHielo;
+        if (btnActivo) lanzarParticulas(btnActivo, t);
+
+        try {
+            const { data: votoExistente } = await db.from('reacciones')
+                .select('id').eq('id_publicacion', id).eq('id_usuario', MI_ID).maybeSingle();
+
+            const { error } = await db.from('reacciones').upsert(
+                { id_publicacion: id, id_usuario: MI_ID, tipo: t },
+                { onConflict: 'id_publicacion, id_usuario' }
+            );
+
+            if (!error) {
+                if (!votoExistente) await sumarXP(4);
+                const { data: post } = await db.from('publicaciones').select('id_autor, contenido').eq('id', id).single();
+                if (post && post.id_autor !== MI_ID && !votoExistente) {
+                    const textoNotif = t === 'fuego' ? "le dio 🔥 a tu chisme" : "le dio ❄️ a tu chisme";
+                    const mensajeNotif = `Alguien ${textoNotif}: "${post.contenido.substring(0, 20)}..."`;
+                    await db.from('notificaciones').insert([{ id_destinatario: post.id_autor, id_publicacion: id, mensaje: mensajeNotif }]);
+                }
+                await actualizarPostEnFeed(id);
+            }
+        } catch(e) {
+            console.error("Error al votar:", e);
+        } finally {
+            votandoEn.delete(id);
+            if (btnFuego) btnFuego.disabled = false;
+            if (btnHielo) btnHielo.disabled = false;
+        }
+    }
+
+    // =====================================================================
+    // PUBLICAR CHISME
+    // =====================================================================
+    function actualizarContador() {
+        const len = document.getElementById('texto-nuevo-chisme').value.length;
+        const contador = document.getElementById('contador-chars');
+        contador.innerText = len;
+        contador.style.color = len >= 1350 ? (len >= 1450 ? '#e74c3c' : '#ff8c00') : '#555';
+    }
+
+    function obtenerRangoInfo(nivel) {
+        if (nivel >= 20) return { clase: 'card-rango-4', badgeClase: 'badge-rango badge-rango-4', label: 'El Chismecitos 👑' };
+        if (nivel >= 19) return { clase: 'card-rango-4', badgeClase: 'badge-rango badge-rango-4', label: 'Patriarca del Cotilleo 👴' };
+        if (nivel >= 18) return { clase: 'card-rango-4', badgeClase: 'badge-rango badge-rango-4', label: 'Gran Chismólogo 📜' };
+        if (nivel >= 17) return { clase: 'card-rango-4', badgeClase: 'badge-rango badge-rango-4', label: 'Leyenda Urbana 🌆' };
+        if (nivel >= 16) return { clase: 'card-rango-4', badgeClase: 'badge-rango badge-rango-4', label: 'Embajador del Chisme 🏅' };
+        if (nivel >= 15) return { clase: 'card-rango-4', badgeClase: 'badge-rango badge-rango-4', label: 'Maestro del Rumor 🎭' };
+        if (nivel >= 14) return { clase: 'card-rango-3', badgeClase: 'badge-rango badge-rango-3', label: 'Oráculo del Barrio 🔮' };
+        if (nivel >= 13) return { clase: 'card-rango-3', badgeClase: 'badge-rango badge-rango-3', label: 'Informante de Élite 🎖️' };
+        if (nivel >= 12) return { clase: 'card-rango-3', badgeClase: 'badge-rango badge-rango-3', label: 'Corresponsal Callejero 📰' };
+        if (nivel >= 11) return { clase: 'card-rango-3', badgeClase: 'badge-rango badge-rango-3', label: 'Agente del Vecindario 🕴️' };
+        if (nivel >= 10) return { clase: 'card-rango-3', badgeClase: 'badge-rango badge-rango-3', label: 'Chismoso Profesional 🧐' };
+        if (nivel >= 9)  return { clase: 'card-rango-2', badgeClase: 'badge-rango badge-rango-2', label: 'Bocón Confiable 🗣️' };
+        if (nivel >= 8)  return { clase: 'card-rango-2', badgeClase: 'badge-rango badge-rango-2', label: 'Espía de Patio 🌿' };
+        if (nivel >= 7)  return { clase: 'card-rango-2', badgeClase: 'badge-rango badge-rango-2', label: 'Cotilla en Ascenso 📈' };
+        if (nivel >= 6)  return { clase: 'card-rango-2', badgeClase: 'badge-rango badge-rango-2', label: 'Soplón de Barrio 📢' };
+        if (nivel >= 5)  return { clase: 'card-rango-2', badgeClase: 'badge-rango badge-rango-2', label: 'Chismoso Novato 🕵️' };
+        if (nivel >= 4)  return { clase: 'card-rango-1', badgeClase: 'badge-rango badge-rango-1', label: 'Lengua Suelta 😜' };
+        if (nivel >= 3)  return { clase: 'card-rango-1', badgeClase: 'badge-rango badge-rango-1', label: 'Oído Fino 👂' };
+        if (nivel >= 2)  return { clase: 'card-rango-1', badgeClase: 'badge-rango badge-rango-1', label: 'Mirón de Balcón 👀' };
+        return null;
+    }
+
+    // =====================================================================
+    // SELECTOR DE AVATAR
+    // =====================================================================
+    let avatarSeedActual = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+
+    function inicializarAvatarModal() {
+        avatarSeedActual = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+        actualizarPreviewAvatar();
+    }
+
+    function generarNuevoAvatar() {
+        avatarSeedActual = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+        actualizarPreviewAvatar();
+    }
+
+    function actualizarPreviewAvatar() {
+        const preview = document.getElementById('avatar-preview');
+        const fallback = document.getElementById('avatar-fallback');
+        if (preview) {
+            preview.src = generarAvatarDiceBear(avatarSeedActual);
+            preview.style.display = 'block';
+            if (fallback) fallback.style.display = 'none';
+            preview.onerror = function() {
+                preview.style.display = 'none';
+                if (fallback) {
+                    fallback.textContent = obtenerEmojiRespaldo(avatarSeedActual);
+                    fallback.style.display = 'flex';
+                }
+            };
+        }
+    }
+
+    async function confirmarEnvioChisme() {
+        const t = document.getElementById('texto-nuevo-chisme').value.trim();
+        if (!t) return;
+        if (t.length > 1500) { mostrarToastError("El chisme no puede superar los 1500 caracteres."); return; }
+
+        const COOLDOWN_POST = 5 * 60 * 1000;
+        const ultimoPost = parseInt(localStorage.getItem('ultimo_post_ts') || '0');
+        const tiempoRestantePost = COOLDOWN_POST - (Date.now() - ultimoPost);
+        if (tiempoRestantePost > 0) {
+            const mins = Math.floor(tiempoRestantePost / 60000);
+            const segs = Math.ceil((tiempoRestantePost % 60000) / 1000);
+            const msg = mins > 0
+                ? `⏳ Esperá ${mins} min ${segs > 0 ? segs + ' seg' : ''} para publicar otro chisme.`
+                : `⏳ Esperá ${segs} segundos para publicar otro chisme.`;
+            mostrarToastError(msg.trim());
+            return;
+        }
+
+        const btnPublicar = document.querySelector('#modal-publicar button:last-child');
+        if (btnPublicar) btnPublicar.disabled = true;
+
+        try {
+            const { data: perfil } = await db.from('perfiles').select('nivel').eq('id', MI_ID).single();
+            const nivelActual = perfil?.nivel || 1;
+            const { error } = await db.from('publicaciones').insert([{
+                contenido: t,
+                id_autor: MI_ID,
+                icono: avatarSeedActual,
+                nivel_autor: nivelActual
+            }]);
+            if (error) throw error;
+            localStorage.setItem('ultimo_post_ts', Date.now().toString());
+            await sumarXP(10);
+            document.getElementById('texto-nuevo-chisme').value = '';
+            inicializarAvatarModal();
+            cerrarModalGeneral('modal-publicar');
+            cargarPosts();
+        } catch(e) {
+            console.error("Error publicando chisme:", e);
+            mostrarToastError("Error al publicar. Intentá de nuevo.");
+        } finally {
+            if (btnPublicar) btnPublicar.disabled = false;
+        }
+    }
+
+    // =====================================================================
+    // ELIMINAR Y REPORTAR
+    // =====================================================================
+    function borrarPost(id) {
+        solicitarConfirmacion("¿Borrar chisme?", "Esta acción no se puede deshacer.", async () => {
+            try {
+                await db.from('publicaciones').delete().eq('id', id);
+                await sumarXP(-15);
+                cargarPosts();
+            } catch(e) { console.error("Error borrando post:", e); }
+        });
+    }
+
+    function borrarComentario(id) {
+        solicitarConfirmacion("¿Borrar comentario?", "Se eliminará permanentemente.", async () => {
+            try {
+                await db.from('comentarios').delete().eq('id', id);
+                await sumarXP(-10);
+                cargarPosts();
+            } catch(e) { console.error("Error borrando comentario:", e); }
+        });
+    }
+
+    // =====================================================================
+    // EDITAR POST Y COMENTARIO
+    // =====================================================================
+    let _editPostId = null;
+
+    function editarPost(idPost, btnEl) {
+        const card = document.getElementById(`post-${idPost}`);
+        if (!card) return;
+        const parrafo = card.querySelector('p.texto');
+        if (!parrafo) return;
+        _editPostId = idPost;
+        const ta = document.getElementById('textarea-editar-post');
+        const contador = document.getElementById('edit-post-chars');
+        ta.value = parrafo.innerText;
+        contador.textContent = ta.value.length;
+        ta.oninput = () => { contador.textContent = ta.value.length; };
+        abrirModalGeneral('modal-editar-post');
+        ta.focus();
+        ta.selectionStart = ta.selectionEnd = ta.value.length;
+    }
+
+    async function guardarEditPostModal() {
+        const idPost = _editPostId;
+        if (!idPost) return;
+        const ta = document.getElementById('textarea-editar-post');
+        const nuevoTexto = ta.value.trim();
+        if (!nuevoTexto) { mostrarToastError("El chisme no puede estar vacío."); return; }
+        if (nuevoTexto.length > 1500) { mostrarToastError("Máximo 1500 caracteres."); return; }
+
+        const btn = document.getElementById('btn-guardar-edit-post');
+        btn.disabled = true;
+        btn.textContent = '...';
+
+        try {
+            const { error } = await db.from('publicaciones')
+                .update({ contenido: nuevoTexto })
+                .eq('id', idPost)
+                .eq('id_autor', MI_ID);
+            if (error) throw error;
+            cerrarModalGeneral('modal-editar-post');
+            mostrarToastExito('✏️ Chisme editado');
+            await actualizarPostEnFeed(idPost);
+        } catch(e) {
+            console.error("Error editando post:", e);
+            mostrarToastError("No se pudo editar. Intentá de nuevo.");
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Guardar';
+        }
+    }
+
+    function cancelarEditPost(idPost) {
+        const card = document.getElementById(`post-${idPost}`);
+        if (!card) return;
+        const parrafo = card.querySelector('p.texto');
+        const container = card.querySelector('.edit-inline-container');
+        if (parrafo) parrafo.style.display = '';
+        if (container) container.remove();
+    }
+
+    let _editComentarioId = null;
+    let _editComentarioSpan = null;
+
+    function editarComentario(idComentario, btnEl) {
+        const comentarioEl = btnEl.closest('.comentario, .comentario-respuesta');
+        if (!comentarioEl) return;
+        const spanContenido = comentarioEl.querySelector('span');
+        if (!spanContenido) return;
+        _editComentarioId = idComentario;
+        _editComentarioSpan = spanContenido;
+        const ta = document.getElementById('textarea-editar-comentario');
+        const contador = document.getElementById('edit-comentario-chars');
+        ta.value = spanContenido.innerText;
+        contador.textContent = ta.value.length;
+        ta.oninput = () => { contador.textContent = ta.value.length; };
+        abrirModalGeneral('modal-editar-comentario');
+        ta.focus();
+        ta.selectionStart = ta.selectionEnd = ta.value.length;
+    }
+
+    async function guardarEditComentarioModal() {
+        const idComentario = _editComentarioId;
+        if (!idComentario) return;
+        const ta = document.getElementById('textarea-editar-comentario');
+        const nuevoTexto = ta.value.trim();
+        if (!nuevoTexto) { mostrarToastError("El comentario no puede estar vacío."); return; }
+
+        const btn = document.getElementById('btn-guardar-edit-comentario');
+        btn.disabled = true;
+        btn.textContent = '...';
+
+        try {
+            const { error } = await db.from('comentarios')
+                .update({ contenido: nuevoTexto })
+                .eq('id', idComentario)
+                .eq('id_autor', MI_ID);
+            if (error) throw error;
+            if (_editComentarioSpan) _editComentarioSpan.textContent = nuevoTexto;
+            cerrarModalGeneral('modal-editar-comentario');
+            mostrarToastExito('✏️ Comentario editado');
+        } catch(e) {
+            console.error("Error editando comentario:", e);
+            mostrarToastError("No se pudo editar. Intentá de nuevo.");
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Guardar';
+        }
+    }
+
+    function obtenerPostsReportados() {
+        try { return JSON.parse(localStorage.getItem('posts_reportados') || '[]'); } catch(e) { return []; }
+    }
+
+    function reportarPost(id) {
+        solicitarConfirmacion("¿Reportar chisme?", "¿Estás seguro de que querés reportar este contenido?", async () => {
+            try {
+                await db.from('reportes').insert([{ id_publicacion: id }]);
+                const reportados = obtenerPostsReportados();
+                if (!reportados.includes(id)) {
+                    reportados.push(id);
+                    localStorage.setItem('posts_reportados', JSON.stringify(reportados));
+                }
+                const card = document.getElementById(`post-${id}`);
+                if (card) card.remove();
+                mostrarToastError("✅ Reportado. Gracias.");
+            } catch(e) { console.error("Error al reportar:", e); }
+        });
+    }
+
+    function publicarChisme() {
+        inicializarAvatarModal();
+        abrirModalGeneral('modal-publicar');
+        document.getElementById('texto-nuevo-chisme').focus();
+    }
+
+    function toggleNotificaciones() {
+        const panel = document.getElementById('panel-notificaciones');
+        panel.style.display = (panel.style.display === 'block') ? 'none' : 'block';
+    }
+
+    // =====================================================================
+    // INTERVALOS Y CARGA INICIAL
+    // =====================================================================
+    setInterval(chequearNotificaciones, 10000);
+    setInterval(actualizarPresencia, 60000);
+    setInterval(obtenerUsuariosActivos, 30000);
+
+    cargarPosts();
+    chequearNotificaciones();
+</script>
+</body>
+</html>
